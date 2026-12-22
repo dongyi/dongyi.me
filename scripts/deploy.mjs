@@ -11,7 +11,7 @@ function cf(args) {
   const result = execFileSync('cf', [...args, '--quiet'], { env, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
   return JSON.parse(result);
 }
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ttf': 'font/ttf' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ttf': 'font/ttf' };
 async function filesAt(directory) {
   const paths = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -22,9 +22,12 @@ async function filesAt(directory) {
   return paths;
 }
 try {
-  const tokenResponse = cf(['pages', 'projects', 'get-upload-token', project]);
-  const jwt = tokenResponse.jwt || tokenResponse.result?.jwt;
-  if (!jwt) throw new Error('cf did not return a Pages upload token.');
+  const tokenRequest = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/pages/projects/${project}/upload-token`, {
+    headers: { Authorization: 'Bearer ' + process.env.CLOUDFLARE_API_TOKEN }
+  });
+  const tokenResponse = await tokenRequest.json();
+  const jwt = tokenResponse.result?.jwt;
+  if (!tokenRequest.ok || !jwt) throw new Error('Cloudflare did not return a Pages upload token.');
   const manifest = {};
   const assets = [];
   for (const path of await filesAt('dist')) {
@@ -48,12 +51,12 @@ try {
   if (upload.length) await assetRequest('upload', upload);
   await assetRequest('upsert-hashes', { hashes });
   console.log(`Pages assets ready (${assets.length} files, ${upload.length} uploaded).`);
-  const response = cf(['pages', 'projects', 'deployments', 'create', project, '--branch', 'main', '--commit-dirty', 'true', '--manifest', JSON.stringify(manifest)]);
+  const response = cf(['pages', 'deployments', 'create', project, '--branch', 'main', '--commit-dirty', 'true', '--manifest', JSON.stringify(manifest)]);
   let deployment = response.result || response;
   for (let attempt = 0; attempt < 20 && deployment.latest_stage?.status !== 'success'; attempt++) {
     if (['failure', 'canceled'].includes(deployment.latest_stage?.status)) throw new Error('Pages deployment did not succeed: ' + deployment.id);
     await new Promise(resolve => setTimeout(resolve, 2000));
-    const status = cf(['pages', 'projects', 'deployments', 'get', deployment.id, '--project-name', project]);
+    const status = cf(['pages', 'deployments', 'get', deployment.id, '--project-name', project]);
     deployment = status.result || status;
   }
   if (deployment.latest_stage?.status !== 'success') throw new Error('Pages deployment remains pending; check deployment ' + deployment.id);

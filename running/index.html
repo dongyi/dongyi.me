@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <title>跑步 · Dongyi</title>
+  <meta name="description" content="Dongyi 的跑步记录：里程、热力图、个人最佳和活动列表。">
+  <link rel="canonical" href="https://dongyi.me/running/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="跑步 · Dongyi">
+  <meta property="og:description" content="Dongyi 的跑步记录。">
+  <meta property="og:url" content="https://dongyi.me/running/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/manrope.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/script.js" defer></script>
+  <script src="/running.js" defer></script>
+</head>
+<body data-page="running">
+  <div class="page page-running">
+    <header class="header">
+      <a class="wordmark" href="/" aria-label="Dongyi 首页">dongyi<span class="name-dot">.</span></a>
+      <nav class="nav" aria-label="网站导航">
+        <a href="/" data-i18n="navHome">首页</a>
+        <a href="/running/" aria-current="page" data-i18n="navRunning">跑步</a>
+      </nav>
+      <div class="languages" role="group" aria-label="选择语言 / Choose language">
+        <button type="button" lang="zh-CN" data-language="zh" aria-pressed="true">中文</button>
+        <span class="language-divider" aria-hidden="true"></span>
+        <button type="button" lang="en" data-language="en" aria-pressed="false">EN</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="running-intro" aria-labelledby="running-title">
+        <h1 id="running-title" data-i18n="runningTitle">跑步</h1>
+        <p class="intro-description" id="running-lead" data-i18n="runningLead">把跑过的路记下来。</p>
+      </section>
+
+      <p class="running-status" id="running-status" data-i18n="runningLoading">正在读取记录…</p>
+
+      <div id="running-app" hidden>
+        <section class="stat-grid" aria-label="跑步汇总">
+          <article class="stat-card">
+            <h2 data-i18n="yearDistance">今年</h2>
+            <p class="stat-value" id="stat-year">—</p>
+            <p class="stat-meta" id="stat-year-meta"></p>
+          </article>
+          <article class="stat-card">
+            <h2 data-i18n="monthDistance">本月</h2>
+            <p class="stat-value" id="stat-month">—</p>
+            <p class="stat-meta" id="stat-month-meta"></p>
+          </article>
+          <article class="stat-card">
+            <h2 data-i18n="weekDistance">本周</h2>
+            <p class="stat-value" id="stat-week">—</p>
+            <p class="stat-meta" id="stat-week-meta"></p>
+          </article>
+          <article class="stat-card">
+            <h2 data-i18n="streak">连续跑步</h2>
+            <p class="stat-value" id="stat-streak">—</p>
+            <p class="stat-meta" id="stat-streak-meta"></p>
+          </article>
+        </section>
+
+        <section class="running-totals" aria-label="累计">
+          <p><span id="total-distance">—</span> <span data-i18n="km">公里</span></p>
+          <p><span id="total-count">—</span> <span data-i18n="runs">次跑步</span></p>
+          <p><span id="total-hours">—</span> <span data-i18n="hours">小时</span></p>
+          <p id="total-range"></p>
+        </section>
+
+        <section class="heatmap-section" aria-labelledby="heatmap-title">
+          <div class="section-heading running-heading">
+            <h2 id="heatmap-title" data-i18n="heatmap">活动热力图</h2>
+            <div class="year-switch" id="heatmap-years" role="tablist" aria-label="热力图年份"></div>
+          </div>
+          <div class="heatmap-scroll">
+            <div class="heatmap" id="heatmap"></div>
+          </div>
+          <p class="heatmap-legend">
+            <span data-i18n="less">少</span>
+            <span class="heat heat-0"></span>
+            <span class="heat heat-1"></span>
+            <span class="heat heat-2"></span>
+            <span class="heat heat-3"></span>
+            <span class="heat heat-4"></span>
+            <span data-i18n="more">多</span>
+          </p>
+        </section>
+
+        <section class="bests-section" aria-labelledby="bests-title">
+          <div class="section-heading">
+            <h2 id="bests-title" data-i18n="bests">个人最佳</h2>
+          </div>
+          <div class="bests" id="bests"></div>
+        </section>
+
+        <section class="month-section" aria-labelledby="month-title">
+          <div class="section-heading running-heading">
+            <h2 id="month-title">—</h2>
+            <div class="month-switch">
+              <button type="button" id="month-prev" data-i18n="prevMonth">上个月</button>
+              <button type="button" id="month-next" data-i18n="nextMonth">下个月</button>
+            </div>
+          </div>
+          <p class="stat-meta" id="month-meta"></p>
+          <div class="month-calendar" id="month-calendar"></div>
+        </section>
+
+        <section class="log-section" aria-labelledby="log-title">
+          <div class="section-heading running-heading">
+            <h2 id="log-title" data-i18n="activityLog">活动记录</h2>
+            <p class="stat-meta" id="log-count"></p>
+          </div>
+          <div class="log-filters">
+            <div class="filter-group" id="sport-filters" role="group" aria-label="活动类型"></div>
+            <label class="year-filter">
+              <span data-i18n="year">年份</span>
+              <select id="log-year"></select>
+            </label>
+          </div>
+          <div class="log-table-wrap">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colDate">日期</th>
+                  <th data-i18n="colType">类型</th>
+                  <th data-i18n="colDistance">距离</th>
+                  <th data-i18n="colDuration">时长</th>
+                  <th data-i18n="colPace">配速</th>
+                  <th data-i18n="colHeart">心率</th>
+                </tr>
+              </thead>
+              <tbody id="log-body"></tbody>
+            </table>
+          </div>
+          <div class="log-pager">
+            <button type="button" id="log-prev" data-i18n="prevPage">上一页</button>
+            <span id="log-page"></span>
+            <button type="button" id="log-next" data-i18n="nextPage">下一页</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span>© <span id="year">2026</span> Dongyi</span>
+      <a href="mailto:juvenpp@gmail.com"><span data-i18n="contact">联系我</span> · juvenpp@gmail.com</a>
+    </footer>
+  </div>
+</body>
+</html>
