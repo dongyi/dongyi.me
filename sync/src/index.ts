@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { CorosClient, sportName, type CorosActivity, type CorosRegion } from "./coros.ts";
+import { trackFromFit } from "./track.ts";
 
 type ActivityRecord = {
 	id: string;
@@ -44,14 +45,21 @@ type SyncStatus = {
 };
 
 const CATALOG_KEY = "index/activities.json";
+const TRACKS_KEY = "index/tracks.json";
 const STATUS_KEY = "index/sync.json";
 const TOKEN_KEY = "coros_access_token";
+
+type TrackIndex = {
+	updatedAt: string;
+	trackCount: number;
+	tracks: Record<string, number[][][]>;
+};
 
 function json(data: unknown, status = 200, headers?: HeadersInit): Response {
 	return Response.json(data, { status, headers });
 }
 
-function publicSummary(catalog: Catalog) {
+function publicSummary(catalog: Catalog, tracks: Record<string, number[][][]> = {}) {
 	const activities = catalog.activities
 		.filter((item) => item.startTime && item.date)
 		.map((item) => {
@@ -80,17 +88,32 @@ function publicSummary(catalog: Catalog) {
 				ascentM: item.ascentM,
 			};
 			if (item.sport === "running" && item.best && Object.keys(item.best).length) activity.best = item.best;
+			if (item.sport === "running" && tracks[start]?.length) activity.track = tracks[start];
 			return activity;
 		})
 		.sort((a, b) => String(a.start).localeCompare(String(b.start)));
+	const unique: typeof activities = [];
+	const seen = new Map<string, number>();
+	for (const activity of activities) {
+		const key = `${activity.start}|${activity.sport}`;
+		const index = seen.get(key);
+		if (index == null) {
+			seen.set(key, unique.length);
+			unique.push(activity);
+			continue;
+		}
+		const current = unique[index];
+		if (!current.best && activity.best) current.best = activity.best;
+		if (!current.track && activity.track) current.track = activity.track;
+	}
 	return {
 		generatedAt: catalog.updatedAt,
 		timezone: "Asia/Shanghai",
 		source: "cloudflare-r2",
-		activityCount: activities.length,
-		firstDate: activities[0]?.date ?? null,
-		lastDate: activities.at(-1)?.date ?? null,
-		activities,
+		activityCount: unique.length,
+		firstDate: unique[0]?.date ?? null,
+		lastDate: unique.at(-1)?.date ?? null,
+		activities: unique,
 	};
 }
 
@@ -129,6 +152,18 @@ async function writeJson(key: string, value: unknown): Promise<void> {
 
 async function loadCatalog(): Promise<Catalog> {
 	return (await readJson<Catalog>(CATALOG_KEY)) ?? { updatedAt: new Date().toISOString(), activityCount: 0, activities: [] };
+}
+
+async function loadTracks(): Promise<TrackIndex> {
+	return (await readJson<TrackIndex>(TRACKS_KEY)) ?? { updatedAt: new Date().toISOString(), trackCount: 0, tracks: {} };
+}
+
+async function saveTracks(tracks: Record<string, number[][][]>): Promise<void> {
+	await writeJson(TRACKS_KEY, {
+		updatedAt: new Date().toISOString(),
+		trackCount: Object.keys(tracks).length,
+		tracks,
+	});
 }
 
 async function saveCatalog(activities: ActivityRecord[]): Promise<Catalog> {
@@ -244,6 +279,9 @@ async function syncOnce(): Promise<SyncStatus> {
 			remote = await client.listActivities();
 		}
 		const catalog = await loadCatalog();
+		const trackIndex = await loadTracks();
+		const tracks = { ...trackIndex.tracks };
+		let tracksChanged = false;
 		const byId = new Map(catalog.activities.map((item) => [item.id, item]));
 		const locals = catalog.activities.filter((item) => item.source === "local");
 		const fitKeys = await listFitKeys();
@@ -278,6 +316,13 @@ async function syncOnce(): Promise<SyncStatus> {
 					httpMetadata: { contentType: "application/octet-stream" },
 				});
 				const record = fromCoros(activity, { key, bytes: bytes.byteLength, sha256: digest });
+				if (record.sport === "running" && record.startTime) {
+					const shape = trackFromFit(bytes);
+					if (shape) {
+						tracks[record.startTime] = shape;
+						tracksChanged = true;
+					}
+				}
 				byId.set(record.id, record);
 				downloaded += 1;
 			} catch (error) {
@@ -287,6 +332,7 @@ async function syncOnce(): Promise<SyncStatus> {
 		}
 
 		const saved = await saveCatalog([...byId.values()]);
+		if (tracksChanged) await saveTracks(tracks);
 		const status: SyncStatus = {
 			ok: failed === 0,
 			startedAt,
@@ -323,8 +369,8 @@ export default {
 		const url = new URL(request.url);
 		if (url.pathname === "/health") return json({ ok: true });
 		if (request.method === "GET" && (url.pathname === "/summary" || url.pathname === "/running/activities.json")) {
-			const catalog = await loadCatalog();
-			return json(publicSummary(catalog), 200, {
+			const [catalog, trackIndex] = await Promise.all([loadCatalog(), loadTracks()]);
+			return json(publicSummary(catalog, trackIndex.tracks), 200, {
 				"Cache-Control": "public, max-age=300",
 				"Access-Control-Allow-Origin": "*",
 			});

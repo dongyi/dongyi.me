@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf9f6">
   <title>跑步 · Dongyi</title>
-  <meta name="description" content="Dongyi 的跑步记录：里程、热力图、个人最佳和活动列表。">
+  <meta name="description" content="Dongyi 的跑步记录：里程、热力图、轨迹、个人最佳和活动列表。">
   <link rel="canonical" href="https://dongyi.me/running/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="跑步 · Dongyi">
@@ -76,8 +76,11 @@
             <h2 id="heatmap-title" data-i18n="heatmap">活动热力图</h2>
             <div class="year-switch" id="heatmap-years" role="tablist" aria-label="热力图年份"></div>
           </div>
-          <div class="heatmap-scroll">
-            <div class="heatmap" id="heatmap"></div>
+          <div class="heatmap-frame">
+            <div class="heatmap-labels" id="heatmap-labels"></div>
+            <div class="heatmap-scroll">
+              <div class="heatmap" id="heatmap"></div>
+            </div>
           </div>
           <p class="heatmap-legend">
             <span data-i18n="less">少</span>

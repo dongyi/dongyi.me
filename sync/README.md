@@ -2,7 +2,7 @@
 
 Private Cloudflare archive for COROS activities. FIT files stay in the `dongyi-coros` R2 bucket. `index/activities.json` is the analysis catalog.
 
-The public running page reads only `https://dongyi.me/running/activities.json`. That response is built from `index/activities.json` and omits FIT keys, hashes, and GPS. Raw FIT files stay private.
+The public running page reads only `https://dongyi.me/running/activities.json`. That response is built from `index/activities.json` and `index/tracks.json`. It includes simplified route shapes and omits FIT keys, hashes, and raw GPS. Raw FIT files stay private.
 
 ## Sync Worker
 
@@ -64,5 +64,6 @@ Each record includes sport, start time, distance, duration, heart rate, ascent, 
 ## Privacy
 
 - The `dongyi-coros` R2 bucket is private. Do not attach a public custom domain.
-- FIT files may contain GPS tracks. Use them only for your own analysis.
-- The public running page reads the Worker summary at `/running/activities.json`. It does not read FIT objects or GPS tracks.
+- FIT files may contain GPS tracks. Keep the original files private.
+- The public running page reads the Worker summary at `/running/activities.json`. It may include simplified route shapes, and it does not read FIT objects or publish raw coordinates.
+- Rebuild the simplified shapes with `node scripts/extract-tracks.mjs` after a historical backfill.

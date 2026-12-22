@@ -143,8 +143,8 @@ function renderLead() {
   const first = state.data.firstDate;
   const last = state.data.lastDate;
   lead.textContent = state.language === 'en'
-    ? `Runs from ${first} to ${last}. Tracks stay private; this page only shows totals.`
-    : `记录从 ${first} 到 ${last}。这里只放汇总，不公开路线。`;
+    ? `Runs from ${first} to ${last}.`
+    : `记录从 ${first} 到 ${last}。`;
 }
 
 function renderSummary() {
@@ -204,12 +204,8 @@ function renderHeatmap() {
   const heatmap = document.getElementById('heatmap');
   heatmap.replaceChildren();
 
-  const body = document.createElement('div');
-  body.className = 'heatmap-body';
-  const labels = document.createElement('div');
-  labels.className = 'heatmap-labels';
+  const labels = document.getElementById('heatmap-labels');
   labels.innerHTML = `<span></span><span>${t('mon')}</span><span></span><span>${t('wed')}</span><span></span><span>${t('fri')}</span><span></span><span></span>`;
-  body.append(labels);
 
   const weeks = document.createElement('div');
   weeks.className = 'heatmap-weeks';
@@ -240,8 +236,38 @@ function renderHeatmap() {
     cursor = addDays(cursor, 7);
     if (cursor > end && parseStamp(addDays(cursor, -1)).getUTCDay() === 0) break;
   }
-  body.append(weeks);
-  heatmap.append(body);
+  const weekNodes = [...weeks.children];
+  for (const week of weekNodes.slice(-3)) {
+    const label = week.querySelector('.heatmap-month');
+    if (label?.textContent) label.classList.add('heatmap-month-end');
+  }
+  heatmap.append(weeks);
+  fitHeatmap();
+}
+
+function fitHeatmap() {
+  const heatmap = document.getElementById('heatmap');
+  const frame = heatmap?.closest('.heatmap-frame');
+  const scroll = heatmap?.closest('.heatmap-scroll');
+  const weeks = heatmap?.querySelectorAll('.heatmap-week').length || 0;
+  if (!heatmap || !frame || !scroll || !weeks) return;
+  const gap = scroll.clientWidth < 420 ? 1 : 2;
+  const size = Math.max(3, Math.floor((scroll.clientWidth - (weeks - 1) * gap) / weeks));
+  frame.style.setProperty('--heat-gap', `${gap}px`);
+  frame.style.setProperty('--heat-size', `${size}px`);
+  heatmap.style.width = '100%';
+  scroll.scrollLeft = 0;
+  pruneMonthLabels();
+}
+
+function pruneMonthLabels() {
+  const labels = [...document.querySelectorAll('.heatmap-month')].filter(label => label.textContent);
+  let occupied = -Infinity;
+  for (const label of labels) {
+    const box = label.getBoundingClientRect();
+    if (box.left < occupied + 6) label.textContent = '';
+    else occupied = box.right;
+  }
 }
 
 function renderBests() {
@@ -275,6 +301,24 @@ function renderBests() {
   }
 }
 
+function trackSegments(track) {
+  if (!Array.isArray(track) || !track.length) return [];
+  if (Array.isArray(track[0]?.[0])) return track.filter(segment => Array.isArray(segment) && segment.length > 1);
+  return track.length > 1 ? [track] : [];
+}
+
+function trackSvg(track) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const segment of trackSegments(track)) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', segment.map((point, index) => `${index ? 'L' : 'M'}${point[0]} ${point[1]}`).join(' '));
+    svg.append(path);
+  }
+  return svg;
+}
+
 function renderMonth() {
   if (!state.monthCursor) state.monthCursor = (state.data.lastDate || todayStamp()).slice(0, 7);
   const [year, month] = state.monthCursor.split('-').map(Number);
@@ -282,6 +326,12 @@ function renderMonth() {
   const lastDate = formatStamp(new Date(Date.UTC(year, month, 0)));
   const monthRuns = runs().filter(activity => activity.date.startsWith(state.monthCursor));
   const distances = dailyDistance(monthRuns);
+  const tracks = new Map();
+  for (const activity of monthRuns) {
+    if (!trackSegments(activity.track).length) continue;
+    const current = tracks.get(activity.date);
+    if (!current || activity.distanceKm > current.distanceKm) tracks.set(activity.date, activity);
+  }
   document.getElementById('month-title').textContent = new Date(`${first}T00:00:00Z`).toLocaleString(locale(), { year: 'numeric', month: 'long', timeZone: 'UTC' });
   document.getElementById('month-meta').textContent = `${monthRuns.length} ${t('runs')} · ${formatKm(sumDistance(monthRuns))} km`;
 
@@ -301,7 +351,19 @@ function renderMonth() {
     cell.className = 'month-day';
     const km = distances.get(stamp) || 0;
     if (km) cell.classList.add('has-run');
-    cell.innerHTML = `<strong>${day}</strong>${km ? `<em>${formatKm(km)}</em>` : ''}`;
+    const text = document.createElement('span');
+    text.className = 'month-day-text';
+    const label = document.createElement('strong');
+    label.textContent = String(day);
+    text.append(label);
+    if (km) {
+      const distance = document.createElement('em');
+      distance.textContent = formatKm(km);
+      text.append(distance);
+    }
+    cell.append(text);
+    const featured = tracks.get(stamp);
+    if (featured) cell.append(trackSvg(featured.track));
     calendar.append(cell);
   }
 }
@@ -427,4 +489,5 @@ document.getElementById('log-next').addEventListener('click', () => {
   renderLog();
 });
 document.addEventListener('dongyi:language', render);
+window.addEventListener('resize', fitHeatmap);
 load();

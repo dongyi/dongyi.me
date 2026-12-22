@@ -35,7 +35,7 @@ The deploy script obtains a short-lived Pages upload token from the Cloudflare A
 
 Edit product links and default Chinese content in `index.html`, bilingual copy in `script.js`, and presentation in `style.css`. Language choice is saved locally when browser storage is available. Default language is Chinese.
 
-The running page lives at `/running/`. It reads `https://dongyi.me/running/activities.json`, a privacy-safe summary generated from the private `dongyi-coros` R2 catalog: dates, sport, distance, duration, pace, heart rate and split bests. GPS tracks and FIT files stay in the bucket and are not published.
+The running page lives at `/running/`. It reads `https://dongyi.me/running/activities.json`, a privacy-safe summary generated from the private `dongyi-coros` R2 catalog: dates, sport, distance, duration, pace, heart rate, split bests, and simplified route shapes. Raw GPS coordinates and FIT files stay in the bucket.
 
 Ongoing COROS sync lives in `sync/`. The Worker stores raw FIT files and the activity catalog in that bucket, then serves the public summary. See `sync/README.md`.
 

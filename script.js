@@ -23,7 +23,7 @@ const copy = {
     sport_running: '跑步', sport_cycling: '骑行', sport_training: '训练', sport_hiking: '徒步', sport_swimming: '游泳',
     mon: '一', tue: '二', wed: '三', thu: '四', fri: '五', sat: '六', sun: '日',
     runningPageTitle: '跑步 · Dongyi',
-    runningDescription: 'Dongyi 的跑步记录：里程、热力图、个人最佳和活动列表。',
+    runningDescription: 'Dongyi 的跑步记录：里程、热力图、轨迹、个人最佳和活动列表。',
     runningOgDescription: 'Dongyi 的跑步记录。'
   },
   en: {
@@ -50,7 +50,7 @@ const copy = {
     sport_running: 'Run', sport_cycling: 'Ride', sport_training: 'Workout', sport_hiking: 'Hike', sport_swimming: 'Swim',
     mon: 'M', tue: 'T', wed: 'W', thu: 'T', fri: 'F', sat: 'S', sun: 'S',
     runningPageTitle: 'Running · Dongyi',
-    runningDescription: 'Dongyi’s running log: distance, heatmap, personal bests and recent activities.',
+    runningDescription: 'Dongyi’s running log: distance, heatmap, route shapes, personal bests and recent activities.',
     runningOgDescription: 'Dongyi’s running log.'
   }
 };

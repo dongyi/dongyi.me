@@ -17,5 +17,21 @@ it("serves a public running summary without private file keys", async () => {
 	expect(response.status).toBe(200);
 	const body = await response.json() as { activities: Array<Record<string, unknown>>; source: string };
 	expect(body.source).toBe("cloudflare-r2");
-	expect(JSON.stringify(body)).not.toMatch(/r2Key|sha256|fit\//);
+	expect(JSON.stringify(body)).not.toMatch(/r2Key|sha256|fit\/|position_lat|position_long/);
+	for (const activity of body.activities) {
+		if (!activity.track) continue;
+		expect(Array.isArray(activity.track)).toBe(true);
+		for (const segment of activity.track as unknown[]) {
+			expect(Array.isArray(segment)).toBe(true);
+			for (const point of segment as unknown[]) {
+				expect(Array.isArray(point)).toBe(true);
+				expect((point as unknown[]).length).toBe(2);
+				for (const value of point as unknown[]) {
+					expect(typeof value).toBe("number");
+					expect(value).toBeGreaterThanOrEqual(0);
+					expect(value).toBeLessThanOrEqual(100);
+				}
+			}
+		}
+	}
 });

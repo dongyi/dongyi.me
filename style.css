@@ -79,13 +79,17 @@ h2 { font-size: 12px; font-weight: 400; margin: 0; color: var(--secondary); }
 .year-switch button:hover, .month-switch button:hover, .filter-group button:hover, .log-pager button:hover { color: var(--accent); }
 .log-pager button:disabled, .month-switch button:disabled { color: #b3b0a8; cursor: default; }
 .heatmap-section, .bests-section, .month-section, .log-section { padding: 8px 0 28px; }
-.heatmap-scroll { overflow-x: auto; padding: 0 4px 8px 0; }
-.heatmap-weeks { display: flex; gap: 2px; }
-.heatmap-body { display: flex; gap: 8px; }
-.heatmap-labels { display: grid; grid-template-rows: 14px repeat(7, 11px); gap: 2px; width: 14px; color: var(--secondary); font-size: 10px; line-height: 11px; }
-.heatmap-week { display: grid; grid-template-rows: 14px repeat(7, 11px); gap: 2px; width: 11px; flex: 0 0 11px; overflow: visible; }
-.heatmap-month { display: block; width: 11px; height: 14px; overflow: visible; white-space: nowrap; color: var(--secondary); font-size: 10px; line-height: 14px; }
+.heatmap-frame { display: flex; align-items: start; gap: 8px; --heat-size: 11px; --heat-gap: 2px; }
+.heatmap-scroll { overflow: visible; flex: 1; min-width: 0; }
+.heatmap { width: 100%; }
+.heatmap-labels { display: grid; grid-template-rows: 14px repeat(7, var(--heat-size)); gap: var(--heat-gap); width: 14px; flex: 0 0 14px; color: var(--secondary); font-size: 10px; line-height: 1; }
+.heatmap-labels span { display: flex; align-items: center; }
+.heatmap-weeks { display: grid; grid-auto-flow: column; grid-auto-columns: var(--heat-size); gap: var(--heat-gap); justify-content: space-between; width: 100%; }
+.heatmap-week { display: grid; grid-template-rows: 14px repeat(7, var(--heat-size)); gap: var(--heat-gap); overflow: visible; }
+.heatmap-month { display: block; height: 14px; overflow: visible; white-space: nowrap; color: var(--secondary); font-size: 10px; line-height: 14px; }
+.heatmap-month-end { justify-self: end; width: max-content; }
 .heat { display: block; width: 11px; height: 11px; border-radius: 2px; background: #efece6; }
+.heatmap-week .heat { width: var(--heat-size); height: var(--heat-size); }
 .heat-empty { background: transparent; }
 .heat-1 { background: #ead9cc; }
 .heat-2 { background: #d7b39a; }
@@ -95,10 +99,13 @@ h2 { font-size: 12px; font-weight: 400; margin: 0; color: var(--secondary); }
 .bests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 20px; }
 .month-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px 6px; margin-top: 14px; }
 .month-dow { color: var(--secondary); font-size: 11px; }
-.month-day { min-height: 42px; color: var(--secondary); font-size: 12px; }
+.month-day { display: flex; align-items: flex-start; gap: 4px; min-height: 48px; color: var(--secondary); font-size: 12px; }
+.month-day-text { min-width: 0; }
 .month-day strong { display: block; font-weight: 400; color: var(--ink); }
 .month-day em { display: block; font-style: normal; font-size: 11px; }
 .month-day.has-run { color: var(--accent); }
+.month-day svg { display: block; flex: 0 0 auto; width: 26px; height: 26px; margin-top: 1px; opacity: .85; pointer-events: none; }
+.month-day path { fill: none; stroke: #2f7d68; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .log-filters { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
 .year-filter { display: flex; align-items: center; gap: 8px; color: var(--secondary); font-size: 12px; }
 .year-filter select { color: var(--ink); }
@@ -112,6 +119,8 @@ h2 { font-size: 12px; font-weight: 400; margin: 0; color: var(--secondary); }
   .header { padding-top: 26px; flex-wrap: wrap; }
   .nav { order: 3; width: 100%; margin-left: 0; }
   .stat-grid, .bests { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .month-day { flex-wrap: wrap; min-height: 44px; gap: 2px; }
+  .month-day svg { width: 20px; height: 20px; margin-top: 0; }
   .running-intro { padding: 36px 0 22px; }
   .stat-value { font-size: 20px; }
   .intro { grid-template-columns: 1fr; gap: 28px; padding: 46px 0 44px; }
