@@ -78,7 +78,7 @@ h2 { font-size: 12px; font-weight: 400; margin: 0; color: var(--secondary); }
 .year-switch button[aria-pressed="true"], .filter-group button[aria-pressed="true"] { color: var(--ink); }
 .year-switch button:hover, .month-switch button:hover, .filter-group button:hover, .log-pager button:hover { color: var(--accent); }
 .log-pager button:disabled, .month-switch button:disabled { color: #b3b0a8; cursor: default; }
-.heatmap-section, .bests-section, .month-section, .log-section { padding: 8px 0 28px; }
+.heatmap-section, .bests-section, .vdot-section, .month-section, .log-section { padding: 8px 0 28px; }
 .heatmap-frame { display: flex; align-items: start; gap: 8px; --heat-size: 11px; --heat-gap: 2px; }
 .heatmap-scroll { overflow: visible; flex: 1; min-width: 0; }
 .heatmap { width: 100%; }
@@ -97,6 +97,20 @@ h2 { font-size: 12px; font-weight: 400; margin: 0; color: var(--secondary); }
 .heat-4 { background: #8a4b32; }
 .heatmap-legend { display: flex; align-items: center; gap: 4px; margin: 10px 0 0; color: var(--secondary); font-size: 11px; }
 .bests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 20px; }
+.vdot-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; padding-bottom: 16px; }
+.vdot-chart { position: relative; min-height: 196px; }
+.vdot-chart svg { display: block; width: 100%; height: auto; }
+.vdot-chart .vdot-grid { stroke: var(--line); stroke-width: 1; }
+.vdot-chart .vdot-line { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+.vdot-chart .vdot-dot { fill: #d7b39a; }
+.vdot-chart .vdot-peak { fill: var(--accent); }
+.vdot-chart .vdot-axis { fill: var(--secondary); font-size: 10px; }
+.vdot-chart .vdot-hit { fill: transparent; cursor: pointer; }
+.vdot-tooltip {
+  position: absolute; z-index: 1; pointer-events: none; padding: 6px 8px;
+  background: var(--paper); border: 1px solid var(--line); color: var(--ink);
+  font-size: 11px; line-height: 1.5; white-space: nowrap;
+}
 .month-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px 6px; margin-top: 14px; }
 .month-dow { color: var(--secondary); font-size: 11px; }
 .month-day { display: flex; align-items: flex-start; gap: 4px; min-height: 48px; color: var(--secondary); font-size: 12px; }
@@ -118,7 +132,7 @@ h2 { font-size: 12px; font-weight: 400; margin: 0; color: var(--secondary); }
   .page { padding: 0 24px; }
   .header { padding-top: 26px; flex-wrap: wrap; }
   .nav { order: 3; width: 100%; margin-left: 0; }
-  .stat-grid, .bests { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-grid, .bests, .vdot-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .month-day { flex-wrap: wrap; min-height: 44px; gap: 2px; }
   .month-day svg { width: 20px; height: 20px; margin-top: 0; }
   .running-intro { padding: 36px 0 22px; }

@@ -16,6 +16,8 @@ const copy = {
     km: '公里', runs: '次跑步', hours: '小时', days: '天', longestStreak: '最长',
     heatmap: '活动热力图', less: '少', more: '多',
     bests: '个人最佳', best5k: '5 公里', best10k: '10 公里', bestHalf: '半程马拉松', bestMarathon: '全程马拉松', noBest: '暂无',
+    vdotTitle: '跑力', vdotNote: '按最佳分段估算的 VDOT', vdotCurrent: '当前', vdotPeak: '峰值',
+    vdotWindow: '近 90 天', vdotEmpty: '还没有可用于估算的分段。',
     prevMonth: '上个月', nextMonth: '下个月',
     activityLog: '活动记录', year: '年份', allSports: '全部', allYears: '全部', activities: '次活动',
     colDate: '日期', colType: '类型', colDistance: '距离', colDuration: '时长', colPace: '配速', colHeart: '心率',
@@ -23,7 +25,7 @@ const copy = {
     sport_running: '跑步', sport_cycling: '骑行', sport_training: '训练', sport_hiking: '徒步', sport_swimming: '游泳',
     mon: '一', tue: '二', wed: '三', thu: '四', fri: '五', sat: '六', sun: '日',
     runningPageTitle: '跑步 · Dongyi',
-    runningDescription: 'Dongyi 的跑步记录：里程、热力图、轨迹、个人最佳和活动列表。',
+    runningDescription: 'Dongyi 的跑步记录：里程、热力图、轨迹、个人最佳、跑力和活动列表。',
     runningOgDescription: 'Dongyi 的跑步记录。'
   },
   en: {
@@ -43,6 +45,8 @@ const copy = {
     km: 'km', runs: 'runs', hours: 'hours', days: 'days', longestStreak: 'Longest',
     heatmap: 'Activity heatmap', less: 'Less', more: 'More',
     bests: 'Personal bests', best5k: '5 km', best10k: '10 km', bestHalf: 'Half marathon', bestMarathon: 'Marathon', noBest: 'None yet',
+    vdotTitle: 'Fitness', vdotNote: 'VDOT estimated from best splits', vdotCurrent: 'Current', vdotPeak: 'Peak',
+    vdotWindow: 'Last 90 days', vdotEmpty: 'No splits available for an estimate yet.',
     prevMonth: 'Previous month', nextMonth: 'Next month',
     activityLog: 'Activities', year: 'Year', allSports: 'All', allYears: 'All', activities: 'activities',
     colDate: 'Date', colType: 'Type', colDistance: 'Distance', colDuration: 'Time', colPace: 'Pace', colHeart: 'HR',
@@ -50,7 +54,7 @@ const copy = {
     sport_running: 'Run', sport_cycling: 'Ride', sport_training: 'Workout', sport_hiking: 'Hike', sport_swimming: 'Swim',
     mon: 'M', tue: 'T', wed: 'W', thu: 'T', fri: 'F', sat: 'S', sun: 'S',
     runningPageTitle: 'Running · Dongyi',
-    runningDescription: 'Dongyi’s running log: distance, heatmap, route shapes, personal bests and recent activities.',
+    runningDescription: 'Dongyi’s running log: distance, heatmap, route shapes, personal bests, fitness and recent activities.',
     runningOgDescription: 'Dongyi’s running log.'
   }
 };

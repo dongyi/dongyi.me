@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf9f6">
   <title>跑步 · Dongyi</title>
-  <meta name="description" content="Dongyi 的跑步记录：里程、热力图、轨迹、个人最佳和活动列表。">
+  <meta name="description" content="Dongyi 的跑步记录：里程、热力图、轨迹、个人最佳、跑力和活动列表。">
   <link rel="canonical" href="https://dongyi.me/running/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="跑步 · Dongyi">
@@ -13,9 +13,9 @@
   <meta property="og:url" content="https://dongyi.me/running/">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/manrope.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/script.js" defer></script>
-  <script src="/running.js" defer></script>
+  <link rel="stylesheet" href="/style.css?v=20261223b">
+  <script src="/script.js?v=20261223b" defer></script>
+  <script src="/running.js?v=20261223b" defer></script>
 </head>
 <body data-page="running">
   <div class="page page-running">
@@ -98,6 +98,26 @@
             <h2 id="bests-title" data-i18n="bests">个人最佳</h2>
           </div>
           <div class="bests" id="bests"></div>
+        </section>
+
+        <section class="vdot-section" aria-labelledby="vdot-title">
+          <div class="section-heading running-heading">
+            <h2 id="vdot-title" data-i18n="vdotTitle">跑力</h2>
+            <p class="stat-meta" id="vdot-note" data-i18n="vdotNote">按最佳分段估算的 VDOT</p>
+          </div>
+          <div class="vdot-summary">
+            <article>
+              <p class="stat-meta" data-i18n="vdotCurrent">当前</p>
+              <p class="stat-value" id="vdot-current">—</p>
+              <p class="stat-meta" id="vdot-current-meta"></p>
+            </article>
+            <article>
+              <p class="stat-meta" data-i18n="vdotPeak">峰值</p>
+              <p class="stat-value" id="vdot-peak">—</p>
+              <p class="stat-meta" id="vdot-peak-meta"></p>
+            </article>
+          </div>
+          <div class="vdot-chart" id="vdot-chart"></div>
         </section>
 
         <section class="month-section" aria-labelledby="month-title">

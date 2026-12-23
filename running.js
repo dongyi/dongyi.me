@@ -270,6 +270,121 @@ function pruneMonthLabels() {
   }
 }
 
+const VDOT_DISTANCES = { '5k': 5000, '10k': 10000, half: 21097.5, marathon: 42195 };
+const VDOT_WINDOW_DAYS = 90;
+
+function vdotFromEffort(meters, seconds) {
+  if (!meters || !seconds || seconds <= 0) return null;
+  const minutes = seconds / 60;
+  let speed;
+  if (meters >= 1200) speed = meters / minutes;
+  else if (meters > 800) {
+    const ratio = 1600 / meters;
+    const blend = (1600 - meters) / 800;
+    speed = 1600 / (minutes * (ratio + 0.1 * blend));
+  } else {
+    speed = 1600 / (minutes * (800 / meters) * 2.1);
+  }
+  const vo2 = 0.182258 * speed + 0.000104 * speed * speed - 4.6;
+  const fraction = 0.8 + 0.298956 * Math.exp(-0.193261 * minutes) + 0.189439 * Math.exp(-0.012778 * minutes);
+  const value = vo2 / fraction;
+  if (!(value > 0) || value >= 100) return null;
+  return value;
+}
+
+function formatVdot(value) {
+  return Number(value).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+function effortLabel(key) {
+  return t(`best${key === '5k' ? '5k' : key === '10k' ? '10k' : key === 'half' ? 'Half' : 'Marathon'}`);
+}
+
+function runVdot(activity) {
+  let best = null;
+  for (const [key, meters] of Object.entries(VDOT_DISTANCES)) {
+    const seconds = activity.best?.[key];
+    const value = vdotFromEffort(meters, seconds);
+    if (value != null && (!best || value > best.value)) {
+      best = { value, key, seconds, date: activity.date };
+    }
+  }
+  return best;
+}
+
+function vdotEfforts() {
+  const byDate = new Map();
+  for (const activity of runs()) {
+    const effort = runVdot(activity);
+    if (!effort) continue;
+    const current = byDate.get(effort.date);
+    if (!current || effort.value > current.value) byDate.set(effort.date, effort);
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function rollingFitness(efforts) {
+  return efforts.map(effort => {
+    const start = addDays(effort.date, 1 - VDOT_WINDOW_DAYS);
+    let top = effort;
+    for (const item of efforts) {
+      if (item.date < start) continue;
+      if (item.date > effort.date) break;
+      if (item.value > top.value) top = item;
+    }
+    return { date: effort.date, value: top.value, source: top, effort };
+  });
+}
+
+function daysBetween(start, end) {
+  return Math.round((parseStamp(end).getTime() - parseStamp(start).getTime()) / 86400000);
+}
+
+function smoothFitness(series) {
+  const halfLife = 21;
+  let value = series[0].value;
+  return series.map((point, index) => {
+    if (index) {
+      const days = Math.max(1, daysBetween(series[index - 1].date, point.date));
+      const weight = 1 - Math.exp(-Math.LN2 * days / halfLife);
+      value += weight * (point.value - value);
+    }
+    return { ...point, smooth: value };
+  });
+}
+
+function smoothPath(points) {
+  if (!points.length) return '';
+  if (points.length === 1) return `M${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  let path = `M${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let index = 0; index < points.length - 1; index++) {
+    const previous = points[index - 1] || points[index];
+    const current = points[index];
+    const next = points[index + 1];
+    const after = points[index + 2] || next;
+    const control1 = {
+      x: current.x + (next.x - previous.x) / 6,
+      y: current.y + (next.y - previous.y) / 6
+    };
+    const control2 = {
+      x: next.x - (after.x - current.x) / 6,
+      y: next.y - (after.y - current.y) / 6
+    };
+    path += ` C${control1.x.toFixed(1)} ${control1.y.toFixed(1)} ${control2.x.toFixed(1)} ${control2.y.toFixed(1)} ${next.x.toFixed(1)} ${next.y.toFixed(1)}`;
+  }
+  return path;
+}
+
+function currentFitness(series, today) {
+  const start = addDays(today, 1 - VDOT_WINDOW_DAYS);
+  let top = null;
+  for (const point of series) {
+    if (point.date < start || point.date > today) continue;
+    if (!top || point.effort.value > top.value) top = point.effort;
+  }
+  return top;
+}
+
 function renderBests() {
   const labels = [
     ['5k', t('best5k')],
@@ -298,6 +413,137 @@ function renderBests() {
     meta.textContent = best[key] ? best[key].date : t('noBest');
     item.append(title, value, meta);
     wrap.append(item);
+  }
+}
+
+function renderVdot() {
+  const currentEl = document.getElementById('vdot-current');
+  const currentMeta = document.getElementById('vdot-current-meta');
+  const peakEl = document.getElementById('vdot-peak');
+  const peakMeta = document.getElementById('vdot-peak-meta');
+  const chart = document.getElementById('vdot-chart');
+  const efforts = vdotEfforts();
+  const series = smoothFitness(rollingFitness(efforts));
+  chart.replaceChildren();
+  if (!series.length) {
+    currentEl.textContent = '—';
+    peakEl.textContent = '—';
+    currentMeta.textContent = t('vdotEmpty');
+    peakMeta.textContent = '';
+    return;
+  }
+
+  const today = todayStamp();
+  const current = currentFitness(series, today) || series.at(-1).source;
+  const peak = efforts.reduce((best, item) => item.value > best.value ? item : best, efforts[0]);
+  currentEl.textContent = formatVdot(current.value);
+  currentMeta.textContent = `${t('vdotWindow')} · ${effortLabel(current.key)} ${formatBest(current.seconds)} · ${current.date}`;
+  peakEl.textContent = formatVdot(peak.value);
+  peakMeta.textContent = `${effortLabel(peak.key)} ${formatBest(peak.seconds)} · ${peak.date}`;
+  drawVdotChart(chart, series, peak);
+}
+
+function drawVdotChart(chart, series, peak) {
+  const width = Math.max(280, chart.clientWidth || 720);
+  const height = 196;
+  const pad = { top: 12, right: 8, bottom: 28, left: 32 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+  const values = series.map(point => point.smooth);
+  const minValue = Math.min(...values);
+  const maxValue = Math.max(...values);
+  const yMin = Math.floor(minValue - 1);
+  const yMax = Math.ceil(maxValue + 1);
+  const ySpan = Math.max(4, yMax - yMin);
+  const start = parseStamp(series[0].date).getTime();
+  const end = parseStamp(series.at(-1).date).getTime();
+  const xSpan = Math.max(1, end - start);
+  const xOf = stamp => pad.left + ((parseStamp(stamp).getTime() - start) / xSpan) * innerW;
+  const yOf = value => pad.top + ((yMin + ySpan - value) / ySpan) * innerH;
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', t('vdotTitle'));
+
+  const ticks = 4;
+  for (let i = 0; i <= ticks; i++) {
+    const value = yMin + (ySpan * i) / ticks;
+    const y = yOf(value);
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('class', 'vdot-grid');
+    line.setAttribute('x1', String(pad.left));
+    line.setAttribute('x2', String(width - pad.right));
+    line.setAttribute('y1', String(y));
+    line.setAttribute('y2', String(y));
+    svg.append(line);
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('class', 'vdot-axis');
+    label.setAttribute('x', String(pad.left - 6));
+    label.setAttribute('y', String(y + 3));
+    label.setAttribute('text-anchor', 'end');
+    label.textContent = formatVdot(value);
+    svg.append(label);
+  }
+
+  const months = [];
+  let cursor = series[0].date.slice(0, 7);
+  const lastMonth = series.at(-1).date.slice(0, 7);
+  while (cursor <= lastMonth) {
+    months.push(cursor);
+    const [year, month] = cursor.split('-').map(Number);
+    cursor = formatStamp(new Date(Date.UTC(year, month, 1))).slice(0, 7);
+  }
+  const step = months.length > 10 ? Math.ceil(months.length / 8) : 1;
+  for (const [index, month] of months.entries()) {
+    if (index % step) continue;
+    const stamp = month === series[0].date.slice(0, 7) ? series[0].date : `${month}-01`;
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('class', 'vdot-axis');
+    label.setAttribute('x', String(xOf(stamp)));
+    label.setAttribute('y', String(height - 8));
+    label.setAttribute('text-anchor', index === 0 ? 'start' : 'middle');
+    label.textContent = new Date(`${stamp}T00:00:00Z`).toLocaleString(locale(), { month: 'short', year: month.endsWith('-01') || index === 0 ? '2-digit' : undefined, timeZone: 'UTC' });
+    svg.append(label);
+  }
+
+  for (const point of series) {
+    if (point.effort.value < yMin) continue;
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    const isPeak = point.effort.date === peak.date && point.effort.key === peak.key;
+    dot.setAttribute('class', isPeak ? 'vdot-peak' : 'vdot-dot');
+    dot.setAttribute('cx', String(xOf(point.date)));
+    dot.setAttribute('cy', String(yOf(point.effort.value)));
+    dot.setAttribute('r', isPeak ? '3' : '1.6');
+    svg.append(dot);
+  }
+
+  const curve = series.filter((point, index) => index % 7 === 0 || index === series.length - 1);
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('class', 'vdot-line');
+  path.setAttribute('d', smoothPath(curve.map(point => ({ x: xOf(point.date), y: yOf(point.smooth) }))));
+  svg.append(path);
+
+  const tooltip = document.createElement('div');
+  tooltip.className = 'vdot-tooltip';
+  tooltip.hidden = true;
+  chart.append(svg, tooltip);
+
+  for (const point of series) {
+    const hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    hit.setAttribute('class', 'vdot-hit');
+    hit.setAttribute('cx', String(xOf(point.date)));
+    hit.setAttribute('cy', String(yOf(point.smooth)));
+    hit.setAttribute('r', '8');
+    hit.addEventListener('mouseenter', event => {
+      tooltip.hidden = false;
+      tooltip.textContent = `${point.date} · ${formatVdot(point.smooth)} · ${effortLabel(point.source.key)} ${formatBest(point.source.seconds)}`;
+      const box = chart.getBoundingClientRect();
+      tooltip.style.left = `${Math.min(box.width - 180, Math.max(0, event.clientX - box.left + 10))}px`;
+      tooltip.style.top = `${Math.max(0, event.clientY - box.top - 28)}px`;
+    });
+    hit.addEventListener('mouseleave', () => { tooltip.hidden = true; });
+    svg.append(hit);
   }
 }
 
@@ -443,6 +689,7 @@ function render() {
   renderSummary();
   renderHeatmap();
   renderBests();
+  renderVdot();
   renderMonth();
   renderLog();
 }
@@ -489,5 +736,8 @@ document.getElementById('log-next').addEventListener('click', () => {
   renderLog();
 });
 document.addEventListener('dongyi:language', render);
-window.addEventListener('resize', fitHeatmap);
+window.addEventListener('resize', () => {
+  fitHeatmap();
+  if (state.data) renderVdot();
+});
 load();
