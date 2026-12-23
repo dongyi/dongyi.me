@@ -336,6 +336,45 @@ function rollingFitness(efforts) {
   });
 }
 
+function daysBetween(start, end) {
+  return Math.round((parseStamp(end).getTime() - parseStamp(start).getTime()) / 86400000);
+}
+
+function smoothFitness(series) {
+  const halfLife = 21;
+  let value = series[0].value;
+  return series.map((point, index) => {
+    if (index) {
+      const days = Math.max(1, daysBetween(series[index - 1].date, point.date));
+      const weight = 1 - Math.exp(-Math.LN2 * days / halfLife);
+      value += weight * (point.value - value);
+    }
+    return { ...point, smooth: value };
+  });
+}
+
+function smoothPath(points) {
+  if (!points.length) return '';
+  if (points.length === 1) return `M${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  let path = `M${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let index = 0; index < points.length - 1; index++) {
+    const previous = points[index - 1] || points[index];
+    const current = points[index];
+    const next = points[index + 1];
+    const after = points[index + 2] || next;
+    const control1 = {
+      x: current.x + (next.x - previous.x) / 6,
+      y: current.y + (next.y - previous.y) / 6
+    };
+    const control2 = {
+      x: next.x - (after.x - current.x) / 6,
+      y: next.y - (after.y - current.y) / 6
+    };
+    path += ` C${control1.x.toFixed(1)} ${control1.y.toFixed(1)} ${control2.x.toFixed(1)} ${control2.y.toFixed(1)} ${next.x.toFixed(1)} ${next.y.toFixed(1)}`;
+  }
+  return path;
+}
+
 function currentFitness(series, today) {
   const start = addDays(today, 1 - VDOT_WINDOW_DAYS);
   let top = null;
@@ -384,7 +423,7 @@ function renderVdot() {
   const peakMeta = document.getElementById('vdot-peak-meta');
   const chart = document.getElementById('vdot-chart');
   const efforts = vdotEfforts();
-  const series = rollingFitness(efforts);
+  const series = smoothFitness(rollingFitness(efforts));
   chart.replaceChildren();
   if (!series.length) {
     currentEl.textContent = '—';
@@ -410,7 +449,7 @@ function drawVdotChart(chart, series, peak) {
   const pad = { top: 12, right: 8, bottom: 28, left: 32 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
-  const values = series.map(point => point.value);
+  const values = series.map(point => point.smooth);
   const minValue = Math.min(...values);
   const maxValue = Math.max(...values);
   const yMin = Math.floor(minValue - 1);
@@ -479,9 +518,10 @@ function drawVdotChart(chart, series, peak) {
     svg.append(dot);
   }
 
+  const curve = series.filter((point, index) => index % 7 === 0 || index === series.length - 1);
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   path.setAttribute('class', 'vdot-line');
-  path.setAttribute('d', series.map((point, index) => `${index ? 'L' : 'M'}${xOf(point.date).toFixed(1)} ${yOf(point.value).toFixed(1)}`).join(' '));
+  path.setAttribute('d', smoothPath(curve.map(point => ({ x: xOf(point.date), y: yOf(point.smooth) }))));
   svg.append(path);
 
   const tooltip = document.createElement('div');
@@ -493,11 +533,11 @@ function drawVdotChart(chart, series, peak) {
     const hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     hit.setAttribute('class', 'vdot-hit');
     hit.setAttribute('cx', String(xOf(point.date)));
-    hit.setAttribute('cy', String(yOf(point.value)));
+    hit.setAttribute('cy', String(yOf(point.smooth)));
     hit.setAttribute('r', '8');
     hit.addEventListener('mouseenter', event => {
       tooltip.hidden = false;
-      tooltip.textContent = `${point.date} · ${formatVdot(point.value)} · ${effortLabel(point.source.key)} ${formatBest(point.source.seconds)}`;
+      tooltip.textContent = `${point.date} · ${formatVdot(point.smooth)} · ${effortLabel(point.source.key)} ${formatBest(point.source.seconds)}`;
       const box = chart.getBoundingClientRect();
       tooltip.style.left = `${Math.min(box.width - 180, Math.max(0, event.clientX - box.left + 10))}px`;
       tooltip.style.top = `${Math.max(0, event.clientY - box.top - 28)}px`;

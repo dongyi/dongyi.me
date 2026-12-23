@@ -101,7 +101,7 @@ h2 { font-size: 12px; font-weight: 400; margin: 0; color: var(--secondary); }
 .vdot-chart { position: relative; min-height: 196px; }
 .vdot-chart svg { display: block; width: 100%; height: auto; }
 .vdot-chart .vdot-grid { stroke: var(--line); stroke-width: 1; }
-.vdot-chart .vdot-line { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.vdot-chart .vdot-line { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
 .vdot-chart .vdot-dot { fill: #d7b39a; }
 .vdot-chart .vdot-peak { fill: var(--accent); }
 .vdot-chart .vdot-axis { fill: var(--secondary); font-size: 10px; }
